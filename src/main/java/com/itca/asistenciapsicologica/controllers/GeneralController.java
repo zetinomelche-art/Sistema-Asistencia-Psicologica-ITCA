@@ -22,9 +22,9 @@ import java.util.*;
 )
 @RestController
 @RequestMapping("/APS")
-public class Prueba {
+public class GeneralController {
     @Autowired
-    private CitasAsisPsicologicaService citasService;
+    private CitasAsisPsicologicaService citasAPSService;
 
     @Autowired
     AlumnoService alumnoService;
@@ -63,7 +63,7 @@ public class Prueba {
             response.put("mensaje", "Codigo de inicio de session enviado");
             response.put("email", email);
             //response.put("sessionId", sessionId);
-            //Prueba
+            //GeneralController
             //response.put("carnet", carnet);
             //response.put("Nombre", alumno.get().getNombre());
             //response.put("Apellido", alumno.get().getApellido());
@@ -94,7 +94,7 @@ public class Prueba {
                 response.put("mensaje", "Codigo de inicio de session enviado");
                 response.put("email", email);
                 //response.put("sessionId", sessionId);
-                //Prueba
+                //GeneralController
                 //response.put("carnet", carnet);
                 //response.put("Nombre", usersAsistPsicologica.get().getNombre());
                 //response.put("Apellido", usersAsistPsicologica.get().getApellido());
@@ -155,26 +155,56 @@ public class Prueba {
     }
 
 
-    // Obtener todas las citas con vista = '1'
-    @GetMapping("/citas/ver")
-    public ResponseEntity<List<CitasAsisPsicologica>> verCitas() {
-        List<CitasAsisPsicologica> citas = citasService.VerTodasCitas();
-        return ResponseEntity.ok(citas);
+    //Obtener las citas solo para alumnos
+    @GetMapping("/citas/alumno")
+    public ResponseEntity<?> VerTodasPorCarnetEstudiante(HttpSession session) {
+        String carnetSession = session.getAttribute("carnet").toString();
+        int carnet = Integer.parseInt(carnetSession);
+
+        List<CitasAsisPsicologica> citas = citasAPSService.BuscarTodosPorCarnetEstudiante(carnet);
+
+        if (citas.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No existen citas para este alumno");
+        } else {
+            return ResponseEntity.ok(citas);
+        }
     }
 
-    // Guardar una nueva cita
+    //Agendar una cita, solo alumnos
     @PostMapping("/citas/guardar")
-    public ResponseEntity<String> guardarCita(@RequestBody CitasAsisPsicologica cita) {
-        int resultado = citasService.Guardar(cita);
+    public ResponseEntity<String> guardarCita(@RequestBody CitasAsisPsicologica cita, HttpSession session) {
+        String carnetSession = session.getAttribute("carnet").toString();
+
+        cita.setCarnetEstudiante(Integer.parseInt(carnetSession));
+
+        int resultado = citasAPSService.Guardar(cita);
         return resultado == 1
                 ? ResponseEntity.ok("Cita guardada correctamente.")
                 : ResponseEntity.badRequest().body("No se pudo guardar la cita.");
     }
 
+
+
+    // Obtener todas las citas con vista = '1'
+    @GetMapping("/citas/ver")
+    public ResponseEntity<List<CitasAsisPsicologica>> verCitas() {
+        List<CitasAsisPsicologica> citas = citasAPSService.VerTodasCitas();
+        return ResponseEntity.ok(citas);
+    }
+
+    // Guardar una nueva cita
+    //@PostMapping("/citas/guardar")
+    //public ResponseEntity<String> guardarCita(@RequestBody CitasAsisPsicologica cita) {
+    //    int resultado = citasAPSService.Guardar(cita);
+    //    return resultado == 1
+    //            ? ResponseEntity.ok("Cita guardada correctamente.")
+    //            : ResponseEntity.badRequest().body("No se pudo guardar la cita.");
+    //}
+
     // Cambiar vista (eliminar lógica)
     @PutMapping("/citas/eliminar/{id}")
     public ResponseEntity<String> eliminarCita(@PathVariable int id) {
-        citasService.Eliminar(id);
+        citasAPSService.Eliminar(id);
         return ResponseEntity.ok("Cita marcada como eliminada (vista = 0).");
     }
 

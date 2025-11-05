@@ -8,6 +8,7 @@ import org.springframework.data.repository.CrudRepository;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
+import java.util.Optional;
 
 @Repository
 public interface ICitasAsisPsicologica extends CrudRepository<CitasAsisPsicologica, Integer> {
@@ -15,9 +16,15 @@ public interface ICitasAsisPsicologica extends CrudRepository<CitasAsisPsicologi
     @Query("SELECT c FROM CitasAsisPsicologica c WHERE c.vista = '1'")
     List<CitasAsisPsicologica> viewCitsOne();
 
+    //Ver las citas de un alumno por id
+
+    List<CitasAsisPsicologica> findAllByCarnetEstudiante(int carnetEstudiante);
+    
+
     @Modifying
     @Transactional
     @Query("UPDATE CitasAsisPsicologica c SET c.vista = '0' WHERE c.idCita = :idCita")
     void changeView(int idCita);
+
 
 }
