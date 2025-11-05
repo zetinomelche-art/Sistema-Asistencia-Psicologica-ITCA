@@ -1,0 +1,226 @@
+package com.itca.asistenciapsicologica.controllers;
+
+import com.itca.asistenciapsicologica.models.Alumno;
+import com.itca.asistenciapsicologica.models.CitasAsisPsicologica;
+import com.itca.asistenciapsicologica.models.UsersAsistPsicologica;
+import com.itca.asistenciapsicologica.services.AlumnoService;
+import com.itca.asistenciapsicologica.services.CitasAsisPsicologicaService;
+import com.itca.asistenciapsicologica.services.Email;
+import com.itca.asistenciapsicologica.services.IUsersAsistPsicologicaService;
+import jakarta.servlet.http.HttpSession;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.*;
+
+@CrossOrigin(
+        origins = "http://127.0.0.1", // o el puerto que uses
+        allowCredentials = "true",
+        methods = {RequestMethod.GET, RequestMethod.POST, RequestMethod.PUT, RequestMethod.DELETE}
+)
+@RestController
+@RequestMapping("/APS")
+public class Prueba {
+    @Autowired
+    private CitasAsisPsicologicaService citasService;
+
+    @Autowired
+    AlumnoService alumnoService;
+
+    @Autowired
+    private IUsersAsistPsicologicaService usersAPSService;
+
+    @Autowired
+    private Email emailService;
+
+
+    @PostMapping("/LogIn")
+    public ResponseEntity<?> logIn(@RequestBody Map<String, String> map, HttpSession session) {
+        String email = map.get("email");
+        String carnet = map.get("carnet");
+
+        Optional<Alumno> alumno = alumnoService.ListarPorEmailCarnet(email, carnet);
+        if (alumno.isPresent()) {
+            String rol = "Alumno";
+
+            String codigoVerificacion = emailService.enviarCorreoVerificacion(email);
+
+            // Crear sesión (Spring la crea automáticamente si no existe)
+            session.setAttribute("email", email);
+            session.setAttribute("carnet", carnet);
+            session.setAttribute("Nombre", alumno.get().getNombre());
+            session.setAttribute("Apellido", alumno.get().getApellido());
+            session.setAttribute("codigoVerificacion", codigoVerificacion);
+            session.setAttribute("rol", rol);
+            session.setAttribute("IntentoRestantes", 10);
+
+            String sessionId = session.getId();
+
+            // Retornar el ID de sesión en la respuesta
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Codigo de inicio de session enviado");
+            response.put("email", email);
+            //response.put("sessionId", sessionId);
+            //Prueba
+            //response.put("carnet", carnet);
+            //response.put("Nombre", alumno.get().getNombre());
+            //response.put("Apellido", alumno.get().getApellido());
+            //response.put("CodigoVerificacion", codigoVerificacion);
+            //response.put("rol", rol);
+            return ResponseEntity.ok(response);
+        } else {
+            Optional<UsersAsistPsicologica> usersAsistPsicologica =
+                    usersAPSService.BuscarPorCorroCarnet(email, Integer.parseInt(carnet));
+
+            if (usersAsistPsicologica.isPresent()) {
+                String rol = String.valueOf(usersAsistPsicologica.get().getRol());
+
+                String codigoVerificacion = emailService.enviarCorreoVerificacion(email);
+
+                session.setAttribute("email", email);
+                session.setAttribute("carnet", carnet);
+                session.setAttribute("Nombre", usersAsistPsicologica.get().getNombre());
+                session.setAttribute("Apellido", usersAsistPsicologica.get().getApellido());
+                session.setAttribute("codigoVerificacion", codigoVerificacion);
+                session.setAttribute("rol", rol);
+                session.setAttribute("IntentoRestantes", 10);
+
+                String sessionId = session.getId();
+
+                // Retornar el ID de sesión en la respuesta
+                Map<String, Object> response = new HashMap<>();
+                response.put("mensaje", "Codigo de inicio de session enviado");
+                response.put("email", email);
+                //response.put("sessionId", sessionId);
+                //Prueba
+                //response.put("carnet", carnet);
+                //response.put("Nombre", usersAsistPsicologica.get().getNombre());
+                //response.put("Apellido", usersAsistPsicologica.get().getApellido());
+                //response.put("CodigoVerificacion", codigoVerificacion);
+                //response.put("rol", rol);
+                return ResponseEntity.ok(response);
+            }
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body("No existe el usuario");
+    }
+
+    @PostMapping("/LogIn/Verify")
+    public ResponseEntity<?> logInVerify(@RequestBody Map<String, String> map, HttpSession session) {
+        String codigoIngresado = map.get("codigoVerificacion");
+
+        // Obtiene los datos almacenados en la sesión actual
+        String codigoGuardado = (String) session.getAttribute("codigoVerificacion");
+        Integer intentos = (Integer) session.getAttribute("IntentoRestantes");
+
+
+        if (intentos <= 0) {
+            // Invalida (borra) la sesión actual
+            session.invalidate();
+            return ResponseEntity
+                    .status(HttpStatus.FORBIDDEN)
+                    .body("Has excedido el número máximo de intentos. Realizar de nuevo el proveso de verificacion");
+        }
+
+        // Comparar códigos
+        if (codigoGuardado.equals(codigoIngresado)) {
+            // Código correcto
+            String rol = session.getAttribute("rol").toString();
+            String email = session.getAttribute("email").toString();
+            String carnet = session.getAttribute("carnet").toString();
+            String nombre = session.getAttribute("Nombre").toString();
+            String apellido = session.getAttribute("Apellido").toString();
+
+            // Crear un mapa para devolver los datos en formato JSON
+            Map<String, Object> response = new HashMap<>();
+            response.put("mensaje", "Verificación exitosa. Acceso permitido.");
+            response.put("rol", rol);
+            response.put("email", email);
+            response.put("carnet", carnet);
+            response.put("nombre", nombre);
+            response.put("apellido", apellido);
+
+// Retornar el JSON
+            return ResponseEntity.ok(response);
+
+        } else {
+            session.setAttribute("IntentoRestantes", intentos - 1);
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body("Código incorrecto. Intentos restantes: " + (intentos - 1));
+        }
+    }
+
+
+    // Obtener todas las citas con vista = '1'
+    @GetMapping("/citas/ver")
+    public ResponseEntity<List<CitasAsisPsicologica>> verCitas() {
+        List<CitasAsisPsicologica> citas = citasService.VerTodasCitas();
+        return ResponseEntity.ok(citas);
+    }
+
+    // Guardar una nueva cita
+    @PostMapping("/citas/guardar")
+    public ResponseEntity<String> guardarCita(@RequestBody CitasAsisPsicologica cita) {
+        int resultado = citasService.Guardar(cita);
+        return resultado == 1
+                ? ResponseEntity.ok("Cita guardada correctamente.")
+                : ResponseEntity.badRequest().body("No se pudo guardar la cita.");
+    }
+
+    // Cambiar vista (eliminar lógica)
+    @PutMapping("/citas/eliminar/{id}")
+    public ResponseEntity<String> eliminarCita(@PathVariable int id) {
+        citasService.Eliminar(id);
+        return ResponseEntity.ok("Cita marcada como eliminada (vista = 0).");
+    }
+
+
+    // Obtener todos los usuarios con vista = '1'
+    @GetMapping("/usuarios/ver")
+    public ResponseEntity<List<UsersAsistPsicologica>> verUsuarios() {
+        List<UsersAsistPsicologica> usuarios = usersAPSService.VerTodosUsers();
+        return ResponseEntity.ok(usuarios);
+    }
+
+    // Guardar un nuevo usuario
+    @PostMapping("/usuarios/guardar")
+    public ResponseEntity<String> guardarUsuario(@RequestBody UsersAsistPsicologica user) {
+        int resultado = usersAPSService.GuardarUserAsistPsicologica(user);
+        return resultado == 0
+                ? ResponseEntity.ok("Usuario guardado correctamente.")
+                : ResponseEntity.badRequest().body("No se pudo guardar el usuario.");
+    }
+
+    // Cambiar vista (eliminar lógica)
+    @PutMapping("/usuarios/eliminar/{id}")
+    public ResponseEntity<String> eliminarUsuario(@PathVariable int id) {
+        usersAPSService.EliminarUserAsistPsicologica(id);
+        return ResponseEntity.ok("Usuario marcado como eliminado (vista = 0).");
+    }
+
+    // Buscar usuario por correo y carnet
+    @GetMapping("/usuarios/buscar")
+    public ResponseEntity<?> buscarUsuario(@RequestParam String correo, @RequestParam int carnet) {
+        return usersAPSService.BuscarPorCorroCarnet(correo, carnet)
+                .<ResponseEntity<?>>map(ResponseEntity::ok)
+                .orElse(ResponseEntity.notFound().build());
+    }
+
+
+    @PostMapping("/correo")
+    public ResponseEntity<String> enviarCodigoVerificacion(@RequestBody Map<String, String> datos) {
+        try {
+            String destinatario = datos.get("correo");
+            String codigo = String.valueOf(new Random().nextInt(900000) + 100000); // código 6 dígitos
+            emailService.enviarCorreoVerificacion(destinatario);
+            return ResponseEntity.ok("Correo de verificación enviado a " + destinatario);
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body("Error al enviar correo: " + e.getMessage());
+        }
+    }
+
+}
