@@ -15,6 +15,9 @@ public interface IUsersAsistPsicologica extends CrudRepository<UsersAsistPsicolo
 
     Optional<UsersAsistPsicologica> findByCorreoAndCarnet(String correo, int carnet);
 
+    List<UsersAsistPsicologica> findByRol(UsersAsistPsicologica.Rol rol);
+    
+
     @Modifying
     @Transactional
     @Query("UPDATE UsersAsistPsicologica u SET u.vista = '0' WHERE u.carnet = :carnet")

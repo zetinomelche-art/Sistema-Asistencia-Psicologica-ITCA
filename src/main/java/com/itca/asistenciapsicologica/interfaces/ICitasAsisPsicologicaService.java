@@ -12,4 +12,5 @@ public interface ICitasAsisPsicologicaService {
     public int Guardar(CitasAsisPsicologica citasAsisPsicologica);
     public void Eliminar(int id);
     public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(int carnetEstudiante);
+    public int TieneCitasPendientesOrAgendadas (int carnetEstudiante);
 }

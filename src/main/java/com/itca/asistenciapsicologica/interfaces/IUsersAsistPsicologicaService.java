@@ -13,4 +13,5 @@ public interface IUsersAsistPsicologicaService {
     public Optional<UsersAsistPsicologica>  VerPorIDCitaAsisPsicologica(int carnet);
     public int GuardarUserAsistPsicologica(UsersAsistPsicologica usersAsistPsicologica);
     public void EliminarUserAsistPsicologica(int carnet);
+    public List<UsersAsistPsicologica>BuscarAlAdmin(UsersAsistPsicologica.Rol rol);
 }

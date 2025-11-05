@@ -13,6 +13,12 @@ import java.util.Optional;
 @Repository
 public interface ICitasAsisPsicologica extends CrudRepository<CitasAsisPsicologica, Integer> {
 
+
+    @Query("SELECT COUNT(c) FROM CitasAsisPsicologica c " +
+            "WHERE c.carnetEstudiante = :carnetEstudiante " +
+            "AND (c.estado = 'Pendiente' OR c.estado = 'Agendada')")
+    int countPendingAndAgendedByEstudiante(int carnetEstudiante);
+
     @Query("SELECT c FROM CitasAsisPsicologica c WHERE c.vista = '1'")
     List<CitasAsisPsicologica> viewCitsOne();
 
