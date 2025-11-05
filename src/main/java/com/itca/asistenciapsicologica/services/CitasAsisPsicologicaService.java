@@ -41,4 +41,11 @@ public class CitasAsisPsicologicaService implements ICitasAsisPsicologicaService
     public void Eliminar(int id) {
         data.changeView(id);
     }
+
+    @Override
+    public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(int carnetEstudiante) {
+        return data.findAllByCarnetEstudiante(carnetEstudiante);
+    }
+
+
 }
