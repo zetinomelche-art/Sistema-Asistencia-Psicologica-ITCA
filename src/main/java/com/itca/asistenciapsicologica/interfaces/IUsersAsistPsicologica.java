@@ -15,6 +15,8 @@ public interface IUsersAsistPsicologica extends CrudRepository<UsersAsistPsicolo
 
     Optional<UsersAsistPsicologica> findByCorreoAndCarnet(String correo, int carnet);
 
+    Optional<UsersAsistPsicologica> findByCarnet(int carnet);
+    
     List<UsersAsistPsicologica> findByRol(UsersAsistPsicologica.Rol rol);
     
 

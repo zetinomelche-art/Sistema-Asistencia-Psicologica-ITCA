@@ -20,6 +20,11 @@ public class IUsersAsistPsicologicaService implements com.itca.asistenciapsicolo
     }
 
     @Override
+    public Optional<UsersAsistPsicologica> BUscarPorCarnet(int carnet) {
+        return dataUsersAsistPsicologica.findByCarnet(carnet);
+    }
+
+    @Override
     public List<UsersAsistPsicologica> VerTodosUsers() {
         return (List<UsersAsistPsicologica>)dataUsersAsistPsicologica.viewUsersOne();
     }

@@ -8,6 +8,7 @@ import java.util.Optional;
 public interface IUsersAsistPsicologicaService {
 
     public Optional<UsersAsistPsicologica>BuscarPorCorroCarnet(String correo, int carnet);
+public Optional<UsersAsistPsicologica>BUscarPorCarnet(int carnet);
 
     public List<UsersAsistPsicologica> VerTodosUsers();
     public Optional<UsersAsistPsicologica>  VerPorIDCitaAsisPsicologica(int carnet);
