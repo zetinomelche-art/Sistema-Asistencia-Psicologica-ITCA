@@ -10,5 +10,5 @@ import java.util.Optional;
 public interface IAlumno extends CrudRepository<Alumno, Integer> {
 
     Optional<Alumno> findByEmailAndCarnet(String correo, String carnet);
-    Optional<Alumno> findByEmail(String correo);
+    Optional<Alumno> findByCarnet(String carnet);
 }

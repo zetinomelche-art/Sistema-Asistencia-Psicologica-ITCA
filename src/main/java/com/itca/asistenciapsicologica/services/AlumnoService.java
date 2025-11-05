@@ -19,5 +19,10 @@ public class AlumnoService implements IAlumnoService {
         return alumno.findByEmailAndCarnet(email, carnet);
     }
 
+    @Override
+    public Optional<Alumno> ListarPorCarnet(String carnet) {
+        return alumno.findByCarnet(carnet);
+    }
+
 
 }

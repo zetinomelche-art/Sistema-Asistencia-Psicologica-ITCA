@@ -191,7 +191,6 @@ public class GeneralController {
         String correoAdmin = admins.get(0).getCorreo();
 
 
-
         cita.setCarnetEstudiante(Integer.parseInt(carnetSession));
 
         int resultado = citasAPSService.Guardar(cita);
@@ -211,12 +210,93 @@ public class GeneralController {
     }
 
 
-    // Obtener todas las citas con vista = '1'
+    // Obtener todas las citas con vista = '1',solo Admin
     @GetMapping("/citas/ver")
-    public ResponseEntity<List<CitasAsisPsicologica>> verCitas() {
-        List<CitasAsisPsicologica> citas = citasAPSService.VerTodasCitas();
-        return ResponseEntity.ok(citas);
+    public ResponseEntity<?> verCitas(HttpSession session) {
+        String rolSession = session.getAttribute("rol").toString();
+
+        if (rolSession.equals("Admin")) {
+            List<CitasAsisPsicologica> citas = citasAPSService.VerTodasCitas();
+            return ResponseEntity.ok(citas);
+        }
+
+        return ResponseEntity
+                .status(HttpStatus.NOT_FOUND)
+                .body("");
     }
+
+    //Acceso solo el Admin y Psicolgo agendar una cita Parte 1
+    @GetMapping("/citas/agendar/{idCita}")
+    public ResponseEntity<?> AgendarCita(@PathVariable("idCita") int idCita, HttpSession session) {
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin") || rolSession.equals("Psicolgo")) {
+            Optional<CitasAsisPsicologica> citaAPSEdit = citasAPSService.VerPorIDCitaAsisPsicologica(idCita);
+            if (citaAPSEdit.isPresent()) {
+                return ResponseEntity.ok(citaAPSEdit.get());
+            } else {
+                return ResponseEntity
+                        .status(HttpStatus.NOT_FOUND)
+                        .body("Cita no encontrada");
+            }
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+    }
+
+    //Acceso solo el Admin agendar una cita Parte 2. Agendar la primera session
+    @PostMapping("/citas/agendar/fin")
+    public ResponseEntity<?> AgendarCitaFin(@RequestBody CitasAsisPsicologica citasAsisPsicologica, HttpSession session) {
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin") || rolSession.equals("Psicolgo")) {
+
+            int respuesta = citasAPSService.Guardar(citasAsisPsicologica);
+
+            if (respuesta == 1) {
+
+                String carnetAlumno = String.valueOf(citasAsisPsicologica.getCarnetEstudiante());
+
+                Optional<Alumno> alumno = alumnoService.ListarPorCarnet(carnetAlumno);
+                String nombreAlumno = alumno.get().getNombre();
+                String apellidoAlumno = alumno.get().getApellido();
+                String destinatarioAlumnoEmail = alumno.get().getEmail();
+                String fecha = String.valueOf(citasAsisPsicologica.getFechaAsignada());
+                String hora = String.valueOf(citasAsisPsicologica.getHoraAsignada());
+                String nota = String.valueOf(citasAsisPsicologica.getDetalleAdmin());
+
+                String idPsicolgo = String.valueOf(citasAsisPsicologica.getPsicologo().getCarnet());
+
+                Optional<UsersAsistPsicologica> usersAsistPsicologica = usersAPSService.BUscarPorCarnet(Integer.parseInt(idPsicolgo));
+
+                String nombrePsicologo = usersAsistPsicologica.get().getNombre();
+                String apellidoPsicologo = usersAsistPsicologica.get().getApellido();
+                String destinatarioPsicologCorreo = usersAsistPsicologica.get().getCorreo();
+
+                String nombreCompletoPsicolgo = nombrePsicologo + " " + apellidoPsicologo;
+                String nombreCompletoAlumno = nombreAlumno + " " + apellidoAlumno;
+
+                emailService.enviarCorreoCitaAgendada(nombreAlumno, apellidoAlumno, fecha, hora, nombreCompletoPsicolgo, nota, destinatarioAlumnoEmail);
+
+                emailService.enviarCorreoNuevaSesionAsignada(nombrePsicologo, apellidoPsicologo, fecha, hora, nombreCompletoAlumno, destinatarioPsicologCorreo);
+
+                return ResponseEntity
+                        .status(HttpStatus.CREATED)
+                        .body("Cita agendada correctamente");
+            } else {
+                return ResponseEntity
+                        .status(HttpStatus.BAD_REQUEST)
+                        .body("Error al agendar la cita");
+            }
+
+
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+    }
+
 
     // Guardar una nueva cita
     //@PostMapping("/citas/guardar")
