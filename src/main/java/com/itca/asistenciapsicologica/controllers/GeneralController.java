@@ -173,16 +173,42 @@ public class GeneralController {
     //Agendar una cita, solo alumnos
     @PostMapping("/citas/guardar")
     public ResponseEntity<String> guardarCita(@RequestBody CitasAsisPsicologica cita, HttpSession session) {
+
         String carnetSession = session.getAttribute("carnet").toString();
+
+        int tieneCitaPendientesAgendadas = citasAPSService.TieneCitasPendientesOrAgendadas(Integer.parseInt(carnetSession));
+
+        if (tieneCitaPendientesAgendadas > 0) {
+            return ResponseEntity.badRequest().body("No es posible agendar otra cita, dado que ya cuenta con citas Pendiente o Agendadas");
+        }
+
+        List<UsersAsistPsicologica> admins = usersAPSService.BuscarAlAdmin(UsersAsistPsicologica.Rol.Admin);
+
+        if (admins.isEmpty()) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Error: NO existe admin");
+        }
+
+        String correoAdmin = admins.get(0).getCorreo();
+
+
 
         cita.setCarnetEstudiante(Integer.parseInt(carnetSession));
 
         int resultado = citasAPSService.Guardar(cita);
-        return resultado == 1
-                ? ResponseEntity.ok("Cita guardada correctamente.")
-                : ResponseEntity.badRequest().body("No se pudo guardar la cita.");
-    }
+        if (resultado == 1) {
 
+            String nombreAlumno = session.getAttribute("Nombre").toString();
+            String apellido = session.getAttribute("Apellido").toString();
+            String carrera = cita.getCarreraEstudiante();
+            String grupo = cita.getGrupoEstudiante();
+            String seccion = cita.getSeccionaEstudiate();
+            String nota = cita.getDetalleAlumno();
+            emailService.enviarCorreoNuevaSolicitud(nombreAlumno, apellido, carnetSession, carrera, grupo, seccion, nota, correoAdmin);
+            return ResponseEntity.ok("Cita generada correctamente.");
+        } else {
+            return ResponseEntity.badRequest().body("No se pudo guardar la cita.");
+        }
+    }
 
 
     // Obtener todas las citas con vista = '1'

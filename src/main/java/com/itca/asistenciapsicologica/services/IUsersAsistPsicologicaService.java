@@ -43,4 +43,9 @@ public class IUsersAsistPsicologicaService implements com.itca.asistenciapsicolo
     public void EliminarUserAsistPsicologica(int id) {
         dataUsersAsistPsicologica.changeViewUser(id);
     }
+
+    @Override
+    public List<UsersAsistPsicologica> BuscarAlAdmin(UsersAsistPsicologica.Rol rol) {
+        return (List<UsersAsistPsicologica>)dataUsersAsistPsicologica.findByRol(rol);
+    }
 }

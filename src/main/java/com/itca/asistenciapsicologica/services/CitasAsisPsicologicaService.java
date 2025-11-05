@@ -47,5 +47,10 @@ public class CitasAsisPsicologicaService implements ICitasAsisPsicologicaService
         return data.findAllByCarnetEstudiante(carnetEstudiante);
     }
 
+    @Override
+    public int TieneCitasPendientesOrAgendadas(int carnetEstudiante) {
+        return data.countPendingAndAgendedByEstudiante(carnetEstudiante);
+    }
+
 
 }
