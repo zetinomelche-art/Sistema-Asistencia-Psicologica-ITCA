@@ -43,13 +43,18 @@ public class CitasAsisPsicologicaService implements ICitasAsisPsicologicaService
     }
 
     @Override
-    public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(int carnetEstudiante) {
-        return data.findAllByCarnetEstudiante(carnetEstudiante);
+    public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(String carnetEstudiante) {
+        return data.findAllByAlumno_CarnetAndVista(carnetEstudiante, "1");
     }
 
     @Override
     public int TieneCitasPendientesOrAgendadas(int carnetEstudiante) {
-        return data.countPendingAndAgendedByEstudiante(carnetEstudiante);
+        return data.countPendingAndAgendedByEstudiante(String.valueOf(carnetEstudiante));
+    }
+
+    @Override
+    public Optional<CitasAsisPsicologica> BuscarPorIDYCarnet(int idCita, String carnetEstudiante) {
+        return data.findAllByIdCitaAndAlumno_CarnetAndVista( idCita,  carnetEstudiante, "1");
     }
 
 

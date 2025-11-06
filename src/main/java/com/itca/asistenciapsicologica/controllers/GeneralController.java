@@ -144,7 +144,7 @@ public class GeneralController {
             response.put("nombre", nombre);
             response.put("apellido", apellido);
 
-// Retornar el JSON
+            // Retornar el JSON
             return ResponseEntity.ok(response);
 
         } else {
@@ -158,8 +158,14 @@ public class GeneralController {
     //Obtener las citas solo para alumnos
     @GetMapping("/citas/alumno")
     public ResponseEntity<?> VerTodasPorCarnetEstudiante(HttpSession session) {
+        String rol = session.getAttribute("rol").toString();
+
+        if (!Objects.equals(rol, "Alumno")) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Solo accesible para el alumno");
+        }
+
         String carnetSession = session.getAttribute("carnet").toString();
-        int carnet = Integer.parseInt(carnetSession);
+        String carnet = carnetSession;
 
         List<CitasAsisPsicologica> citas = citasAPSService.BuscarTodosPorCarnetEstudiante(carnet);
 
@@ -167,6 +173,19 @@ public class GeneralController {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body("No existen citas para este alumno");
         } else {
             return ResponseEntity.ok(citas);
+        }
+    }
+
+    //BuscarPorId unicamente accesible para el alumno
+    @GetMapping("/citas/buscarPorIDCita/{idCita}")
+    public ResponseEntity<?> BuscarPorId(@PathVariable("idCita") int idCita, HttpSession session) {
+        String carnetEstudiante = session.getAttribute("carnet").toString();
+        Optional<CitasAsisPsicologica> citasAsisPsicologica = citasAPSService.BuscarPorIDYCarnet(idCita, carnetEstudiante);
+
+        if (citasAsisPsicologica.isPresent()) {
+            return  ResponseEntity.ok(citasAsisPsicologica.get());
+        }else {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Cita no encontrada");
         }
     }
 
@@ -191,7 +210,12 @@ public class GeneralController {
         String correoAdmin = admins.get(0).getCorreo();
 
 
-        cita.setCarnetEstudiante(Integer.parseInt(carnetSession));
+        // Crear un objeto Alumno con solo el carnet
+        Alumno alumno = new Alumno();
+        alumno.setCarnet(carnetSession);
+
+        // Asignar el alumno a la cita
+        cita.setAlumno(alumno);
 
         int resultado = citasAPSService.Guardar(cita);
         if (resultado == 1) {
@@ -206,6 +230,29 @@ public class GeneralController {
             return ResponseEntity.ok("Cita generada correctamente.");
         } else {
             return ResponseEntity.badRequest().body("No se pudo guardar la cita.");
+        }
+    }
+
+    // actualizar cita en esta ocasion no enviar correo al actualizar
+    @PostMapping("/citas/actualizar")
+    public ResponseEntity<String> actualizarCita(@RequestBody CitasAsisPsicologica cita, HttpSession session) {
+        String rol = session.getAttribute("rol").toString();
+        if (!Objects.equals(rol, "Alumno")){
+            return ResponseEntity.badRequest().body("Acceso solo para alumno");
+        }
+
+        String carnetSession = session.getAttribute("carnet").toString();
+        // Crear un objeto Alumno con solo el carnet
+        Alumno alumno = new Alumno();
+        alumno.setCarnet(carnetSession);
+
+        // Asignar el alumno a la cita
+        cita.setAlumno(alumno);
+        int resultado = citasAPSService.Guardar(cita);
+        if (resultado == 1) {
+            return ResponseEntity.ok("Cita actualizada correctamente.");
+        } else {
+            return ResponseEntity.badRequest().body("No se pudo actualizar la cita.");
         }
     }
 
@@ -229,7 +276,7 @@ public class GeneralController {
     @GetMapping("/citas/agendar/{idCita}")
     public ResponseEntity<?> AgendarCita(@PathVariable("idCita") int idCita, HttpSession session) {
         String rolSession = session.getAttribute("rol").toString();
-        if (rolSession.equals("Admin") || rolSession.equals("Psicolgo")) {
+        if (rolSession.equals("Admin")) {
             Optional<CitasAsisPsicologica> citaAPSEdit = citasAPSService.VerPorIDCitaAsisPsicologica(idCita);
             if (citaAPSEdit.isPresent()) {
                 return ResponseEntity.ok(citaAPSEdit.get());
@@ -249,13 +296,13 @@ public class GeneralController {
     @PostMapping("/citas/agendar/fin")
     public ResponseEntity<?> AgendarCitaFin(@RequestBody CitasAsisPsicologica citasAsisPsicologica, HttpSession session) {
         String rolSession = session.getAttribute("rol").toString();
-        if (rolSession.equals("Admin") || rolSession.equals("Psicolgo")) {
+        if (rolSession.equals("Admin")) {
 
             int respuesta = citasAPSService.Guardar(citasAsisPsicologica);
 
             if (respuesta == 1) {
 
-                String carnetAlumno = String.valueOf(citasAsisPsicologica.getCarnetEstudiante());
+                String carnetAlumno = citasAsisPsicologica.getAlumno().getCarnet();
 
                 Optional<Alumno> alumno = alumnoService.ListarPorCarnet(carnetAlumno);
                 String nombreAlumno = alumno.get().getNombre();
@@ -297,20 +344,37 @@ public class GeneralController {
         }
     }
 
+    //Eliminar acceso unicament para Psicologo y admin
+    @DeleteMapping("/citas/eliminar/{id}")
+    public ResponseEntity<String> eliminarCita(@PathVariable int id, HttpSession session) {
+
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin") || rolSession.equals("Psicologo")) {
+            citasAPSService.Eliminar(id);
+            return ResponseEntity.ok("Cita eliminada");
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+    }
+
+
+    //Agendar cita para admin
     //++++++++++++++++++USUARIOS CRUD+++++++++++++++++++++
 
     //Buscar por carnet unicamente el admin
     @GetMapping("/usuarios/buscar/{carnet}")
-    public ResponseEntity<?> BuscarPorCarnet(@PathVariable("carnet")int carnet, HttpSession session) {
+    public ResponseEntity<?> BuscarPorCarnet(@PathVariable("carnet") int carnet, HttpSession session) {
         String rolSession = session.getAttribute("rol").toString();
         if (rolSession.equals("Admin")) {
             Optional<UsersAsistPsicologica> usersAsistPsicologica = usersAPSService.BUscarPorCarnetAndVista(carnet, "1");
             if (usersAsistPsicologica.isPresent()) {
-                return  ResponseEntity.status(HttpStatus.OK).body(usersAsistPsicologica.get());
-            }else  {
+                return ResponseEntity.status(HttpStatus.OK).body(usersAsistPsicologica.get());
+            } else {
                 return ResponseEntity.status(HttpStatus.NOT_FOUND).body("");
             }
-        }else {
+        } else {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body("");
@@ -344,7 +408,7 @@ public class GeneralController {
             return resultado == 0
                     ? ResponseEntity.ok("Usuario guardado correctamente.")
                     : ResponseEntity.badRequest().body("No se pudo guardar el usuario.");
-        }else {
+        } else {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body("");
@@ -360,7 +424,7 @@ public class GeneralController {
         if (rolSession.equals("Admin")) {
             usersAPSService.EliminarUserAsistPsicologica(id);
             return ResponseEntity.ok("Usuario eliminado");
-        }else  {
+        } else {
             return ResponseEntity
                     .status(HttpStatus.NOT_FOUND)
                     .body("");
@@ -379,12 +443,6 @@ public class GeneralController {
     //}
 
     // Cambiar vista (eliminar lógica)
-    @PutMapping("/citas/eliminar/{id}")
-    public ResponseEntity<String> eliminarCita(@PathVariable int id) {
-        citasAPSService.Eliminar(id);
-        return ResponseEntity.ok("Cita marcada como eliminada (vista = 0).");
-    }
-
 
 
     // Buscar usuario por correo y carnet
