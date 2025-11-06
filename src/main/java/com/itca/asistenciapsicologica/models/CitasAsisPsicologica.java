@@ -18,8 +18,10 @@ public class CitasAsisPsicologica {
     @JoinColumn(name = "idCarnetPsicologo", referencedColumnName = "carnet", nullable = true)
     private UsersAsistPsicologica psicologo;
 
-    @Column(name = "carnetEstudiante", nullable = false)
-    private int carnetEstudiante;
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "carnetEstudiante", referencedColumnName = "carnet", nullable = false)
+    private Alumno alumno;
+
 
     @Column(name = "carreraEstudiante", length = 200)
     private String carreraEstudiante;
@@ -62,9 +64,9 @@ public class CitasAsisPsicologica {
     public CitasAsisPsicologica() {
     }
 
-    public CitasAsisPsicologica(UsersAsistPsicologica psicologo, int carnetEstudiante, String carreraEstudiante, String grupoEstudiante, String seccionaEstudiate, String detalleAlumno, Time horaAsignada, Date fechaAsignada, Estado estado, String detalleAdmin, String vista) {
+    public CitasAsisPsicologica(UsersAsistPsicologica psicologo, Alumno alumno, String carreraEstudiante, String grupoEstudiante, String seccionaEstudiate, String detalleAlumno, Time horaAsignada, Date fechaAsignada, Estado estado, String detalleAdmin, String vista) {
         this.psicologo = psicologo;
-        this.carnetEstudiante = carnetEstudiante;
+        this.alumno = alumno;
         this.carreraEstudiante = carreraEstudiante;
         this.grupoEstudiante = grupoEstudiante;
         this.seccionaEstudiate = seccionaEstudiate;
@@ -76,10 +78,10 @@ public class CitasAsisPsicologica {
         this.vista = vista;
     }
 
-    public CitasAsisPsicologica(int idCita, UsersAsistPsicologica psicologo, int carnetEstudiante, String carreraEstudiante, String grupoEstudiante, String seccionaEstudiate, String detalleAlumno, Time horaAsignada, Date fechaAsignada, Estado estado, String detalleAdmin, String vista) {
+    public CitasAsisPsicologica(int idCita, UsersAsistPsicologica psicologo, Alumno alumno, String carreraEstudiante, String grupoEstudiante, String seccionaEstudiate, String detalleAlumno, Time horaAsignada, Date fechaAsignada, Estado estado, String detalleAdmin, String vista) {
         this.idCita = idCita;
         this.psicologo = psicologo;
-        this.carnetEstudiante = carnetEstudiante;
+        this.alumno = alumno;
         this.carreraEstudiante = carreraEstudiante;
         this.grupoEstudiante = grupoEstudiante;
         this.seccionaEstudiate = seccionaEstudiate;
@@ -108,12 +110,12 @@ public class CitasAsisPsicologica {
         this.psicologo = psicologo;
     }
 
-    public int getCarnetEstudiante() {
-        return carnetEstudiante;
+    public Alumno getAlumno() {
+        return alumno;
     }
 
-    public void setCarnetEstudiante(int carnetEstudiante) {
-        this.carnetEstudiante = carnetEstudiante;
+    public void setAlumno(Alumno alumno) {
+        this.alumno = alumno;
     }
 
     public String getCarreraEstudiante() {

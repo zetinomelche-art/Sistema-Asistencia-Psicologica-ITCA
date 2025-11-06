@@ -11,6 +11,8 @@ public interface ICitasAsisPsicologicaService {
     public Optional<CitasAsisPsicologica> VerPorIDCitaAsisPsicologica(int id);
     public int Guardar(CitasAsisPsicologica citasAsisPsicologica);
     public void Eliminar(int id);
-    public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(int carnetEstudiante);
+    public List<CitasAsisPsicologica> BuscarTodosPorCarnetEstudiante(String carnetEstudiante);
     public int TieneCitasPendientesOrAgendadas (int carnetEstudiante);
+
+    public Optional<CitasAsisPsicologica>BuscarPorIDYCarnet(int idCita, String carnetEstudiante);
 }
