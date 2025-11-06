@@ -267,7 +267,7 @@ public class GeneralController {
 
                 String idPsicolgo = String.valueOf(citasAsisPsicologica.getPsicologo().getCarnet());
 
-                Optional<UsersAsistPsicologica> usersAsistPsicologica = usersAPSService.BUscarPorCarnet(Integer.parseInt(idPsicolgo));
+                Optional<UsersAsistPsicologica> usersAsistPsicologica = usersAPSService.BUscarPorCarnetAndVista(Integer.parseInt(idPsicolgo), "1");
 
                 String nombrePsicologo = usersAsistPsicologica.get().getNombre();
                 String apellidoPsicologo = usersAsistPsicologica.get().getApellido();
@@ -297,6 +297,77 @@ public class GeneralController {
         }
     }
 
+    //++++++++++++++++++USUARIOS CRUD+++++++++++++++++++++
+
+    //Buscar por carnet unicamente el admin
+    @GetMapping("/usuarios/buscar/{carnet}")
+    public ResponseEntity<?> BuscarPorCarnet(@PathVariable("carnet")int carnet, HttpSession session) {
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin")) {
+            Optional<UsersAsistPsicologica> usersAsistPsicologica = usersAPSService.BUscarPorCarnetAndVista(carnet, "1");
+            if (usersAsistPsicologica.isPresent()) {
+                return  ResponseEntity.status(HttpStatus.OK).body(usersAsistPsicologica.get());
+            }else  {
+                return ResponseEntity.status(HttpStatus.NOT_FOUND).body("");
+            }
+        }else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+    }
+
+
+    // Obtener todos los usuarios con vista = '1' unicamente lo puede acceder el admin
+    @GetMapping("/usuarios/ver")
+    public ResponseEntity<List<UsersAsistPsicologica>> verUsuarios(HttpSession session) {
+
+        String rolSession = session.getAttribute("rol").toString();
+
+        if (rolSession.equals("Admin")) {
+            List<UsersAsistPsicologica> usuarios = usersAPSService.VerTodosUsers();
+            return ResponseEntity.ok(usuarios);
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(Collections.emptyList());
+        }
+    }
+
+    // Guardar un nuevo usuario unicamente el admin puede acceder
+    @PostMapping("/usuarios/guardar")
+    public ResponseEntity<String> guardarUsuario(@RequestBody UsersAsistPsicologica user, HttpSession session) {
+
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin")) {
+            int resultado = usersAPSService.GuardarUserAsistPsicologica(user);
+            return resultado == 0
+                    ? ResponseEntity.ok("Usuario guardado correctamente.")
+                    : ResponseEntity.badRequest().body("No se pudo guardar el usuario.");
+        }else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+    }
+
+
+    // Cambiar vista (eliminar usuario logica)
+    @DeleteMapping("/usuarios/eliminar/{id}")
+    public ResponseEntity<String> eliminarUsuario(@PathVariable int id, HttpSession session) {
+
+        String rolSession = session.getAttribute("rol").toString();
+        if (rolSession.equals("Admin")) {
+            usersAPSService.EliminarUserAsistPsicologica(id);
+            return ResponseEntity.ok("Usuario eliminado");
+        }else  {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body("");
+        }
+
+    }
+
 
     // Guardar una nueva cita
     //@PostMapping("/citas/guardar")
@@ -315,28 +386,6 @@ public class GeneralController {
     }
 
 
-    // Obtener todos los usuarios con vista = '1'
-    @GetMapping("/usuarios/ver")
-    public ResponseEntity<List<UsersAsistPsicologica>> verUsuarios() {
-        List<UsersAsistPsicologica> usuarios = usersAPSService.VerTodosUsers();
-        return ResponseEntity.ok(usuarios);
-    }
-
-    // Guardar un nuevo usuario
-    @PostMapping("/usuarios/guardar")
-    public ResponseEntity<String> guardarUsuario(@RequestBody UsersAsistPsicologica user) {
-        int resultado = usersAPSService.GuardarUserAsistPsicologica(user);
-        return resultado == 0
-                ? ResponseEntity.ok("Usuario guardado correctamente.")
-                : ResponseEntity.badRequest().body("No se pudo guardar el usuario.");
-    }
-
-    // Cambiar vista (eliminar lógica)
-    @PutMapping("/usuarios/eliminar/{id}")
-    public ResponseEntity<String> eliminarUsuario(@PathVariable int id) {
-        usersAPSService.EliminarUserAsistPsicologica(id);
-        return ResponseEntity.ok("Usuario marcado como eliminado (vista = 0).");
-    }
 
     // Buscar usuario por correo y carnet
     @GetMapping("/usuarios/buscar")
